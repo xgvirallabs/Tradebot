@@ -118,7 +118,9 @@ touching real money.
 
 ## Cost check on AnyAPI
 
-The news filter makes one `google.search` call **only when a signal fires**,
-not on every poll. At roughly $0.002 per call that is a few cents a month even
-on a busy day. Give the key a spend limit in the AnyAPI dashboard (keys have a
-per-day/week/month cap) so the bot can never drain the wallet.
+The news filter makes one `google.news` call **only when a signal fires**, not on
+every poll. Checked live on AnyAPI: `$0.59 / 1k requests` ($0.00059 a call), p50
+~1.4 s, p99 ~8.4 s. A busy day is a few cents a month. `google.search` is not
+used: its results carry no usable publish date. Give the key a spend limit in the
+AnyAPI dashboard (keys have a per-day/week/month cap) so the bot can never drain
+the wallet.

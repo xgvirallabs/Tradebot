@@ -58,11 +58,12 @@ class Config:
     entry_end: str = field(default_factory=lambda: _env("ENTRY_END", "15:30"))
     flatten_at: str = field(default_factory=lambda: _env("FLATTEN_AT", "15:52"))
 
-    # --- news blackout (optional, AnyAPI) --------------------------------
+    # --- news blackout (optional, AnyAPI google.news) ----------------------
     anyapi_key: str = field(default_factory=lambda: os.getenv("ANYAPI_API_KEY", ""))
     news_blackout: bool = field(default_factory=lambda: _env("NEWS_BLACKOUT", True))
-    news_sku: str = field(default_factory=lambda: _env("NEWS_SKU", "google.search"))
-    news_lookback_minutes: int = field(default_factory=lambda: _env("NEWS_LOOKBACK_MINUTES", 30))
+    news_sku: str = field(default_factory=lambda: _env("NEWS_SKU", "google.news"))
+    news_timeframe: str = field(default_factory=lambda: _env("NEWS_TIMEFRAME", "1h"))
+    news_lookback_minutes: int = field(default_factory=lambda: _env("NEWS_LOOKBACK_MINUTES", 10))
 
     # --- loop -------------------------------------------------------------
     poll_seconds: int = field(default_factory=lambda: _env("POLL_SECONDS", 30))
@@ -83,3 +84,8 @@ class Config:
             raise SystemExit("EMA_FAST must be shorter than EMA_SLOW.")
         if self.atr_stop <= 0 or self.atr_target <= 0:
             raise SystemExit("ATR_STOP and ATR_TARGET must be positive.")
+        import re
+        if not re.fullmatch(r"all|[1-9][0-9]*[hdwmy]", self.news_timeframe):
+            raise SystemExit(
+                "NEWS_TIMEFRAME must look like 1h, 2h, 30d, 6m (AnyAPI google.news)."
+            )
