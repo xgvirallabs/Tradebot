@@ -33,6 +33,28 @@ Docker's official install script instead.
 
 ## 2. Get the code, add keys, start it
 
+Either let the `deploy` GitHub Actions workflow do it for you (Option A),
+or type the commands once yourself (Option B). Both end the same way: the
+container running `ALPACA_PAPER=1` from `/opt/tradebot` on the server.
+
+### Option A — automatic, from GitHub (nothing to type on the server)
+
+Add these repository secrets in GitHub: Settings → Secrets and variables →
+Actions → New repository secret. Then push (or run the `deploy` workflow from
+the Actions tab) and it installs Docker, clones the repo, writes `.env`,
+builds and starts the container. Re-pushing later re-deploys.
+
+| Secret | Example | Needed |
+| --- | --- | --- |
+| `SERVER_HOST` | `77.216.249.112` | yes |
+| `SERVER_USER` | `root` | yes |
+| `SERVER_PASSWORD` | your SSH password | yes (password login must be on) |
+| `ALPACA_API_KEY` | paper key | yes |
+| `ALPACA_SECRET_KEY` | paper secret | yes |
+| `ANYAPI_API_KEY` | getanyapi.com key | optional (news filter) |
+
+### Option B — type it on the server
+
 ```bash
 git clone https://github.com/<you>/Tradebot.git /opt/tradebot
 cd /opt/tradebot
