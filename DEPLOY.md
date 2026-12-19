@@ -1,53 +1,56 @@
-# Deploying tradebot on a Contabo server
+# Deploying tradebot on your Contabo server
 
 The bot needs a machine that stays awake during US market hours (09:30–16:00
-New York). A Contabo VPS is exactly right for that; the smallest one is plenty
-(35 MB RAM, a few MB of network per day).
+New York). A Contabo VPS is exactly right; the smallest one is plenty (the bot
+uses ~35 MB RAM and a few MB of network per day).
+
+Everything below is typed **on the server**, over SSH. No inbound ports are
+needed: the bot only makes outbound HTTPS calls to Alpaca and AnyAPI, so a
+firewall that allows only SSH is fine.
+
+## 0. One-time: get the code onto GitHub
+
+The project lives on the phone, so the server gets the code from GitHub.
+
+1. In the app: Integrations tab → sign in to GitHub (if you have not).
+2. Open the project, tap the branch button at the bottom of Files → **Push**.
+   That creates `https://github.com/<you>/Tradebot`.
+3. Make the repository **public** on GitHub (Settings → General → Visibility).
+   It contains no keys (`.env` is gitignored), and a public repo clones on the
+   server without any login. Keep it private and you will need a token on the
+   server instead.
 
 ## 1. Prepare the server (once)
 
-SSH in and install Docker plus rsync:
-
 ```bash
 ssh root@YOUR_SERVER_IP
-apt-get update && apt-get install -y docker.io docker-compose-plugin rsync
+apt-get update && apt-get install -y docker.io docker-compose-plugin git
 systemctl enable --now docker
 ```
 
 Contabo images are usually Debian/Ubuntu; if `docker.io` is not available, use
-Docker's official install script instead. No inbound ports are needed — the bot
-only makes outbound HTTPS calls to Alpaca and AnyAPI. A firewall that allows
-only SSH is fine.
+Docker's official install script instead.
 
-## 2. Put the files there
-
-From this folder on your laptop:
+## 2. Get the code, add keys, start it
 
 ```bash
-bash deploy.sh root@YOUR_SERVER_IP
-```
+git clone https://github.com/<you>/Tradebot.git /opt/tradebot
+cd /opt/tradebot
 
-That rsyncs the code to `/opt/tradebot`, builds the image and starts the
-container. Re-run it any time you change the code.
+cp .env.example .env
+nano .env                      # paste ALPACA_API_KEY and ALPACA_SECRET_KEY
+chmod 600 .env                  # ANYAPI_API_KEY is optional
 
-## 3. Secrets on the server (once)
-
-`.env` is deliberately not synced, so keys never travel through this repo.
-
-```bash
-ssh root@YOUR_SERVER_IP
-nano /opt/tradebot/.env      # paste ALPACA_API_KEY, ALPACA_SECRET_KEY, ANYAPI_API_KEY
-chmod 600 /opt/tradebot/.env
-cd /opt/tradebot && docker compose up -d
+docker compose up -d --build
 ```
 
 Use **paper** keys first (`ALPACA_PAPER=1`). They are free at
 <https://app.alpaca.markets/paper/dashboard/overview>.
 
-## 4. Watch it
+## 3. Watch it
 
 ```bash
-docker logs -f tradebot            # live log
+docker logs -f tradebot            # live log (Ctrl-C stops watching, not the bot)
 docker logs --tail 200 tradebot     # last 200 lines
 docker compose restart              # restart
 docker compose down                 # stop
@@ -57,34 +60,39 @@ You should see one line per poll (every `POLL_SECONDS`) with equity and day
 PnL, `market closed` outside US hours, and `ENTRY long SPY ...` when it trades.
 A healthy idle log is just `market closed` — that is not a failure.
 
+## 4. After the bot is updated
+
+```bash
+cd /opt/tradebot && git pull && docker compose up -d --build
+```
+
 ## 5. Alternative without Docker (venv + systemd)
 
 ```bash
-ssh root@YOUR_SERVER_IP
-apt-get install -y python3-venv rsync
+apt-get install -y python3-venv
 useradd --create-home --shell /usr/sbin/nologin bot
-./deploy.sh root@YOUR_SERVER_IP systemd   # from your laptop
-```
-
-The unit file is `deploy/tradebot.service`; it runs as user `bot` from
-`/opt/tradebot`. Make sure `/opt/tradebot` is owned by `bot`
-(`chown -R bot:bot /opt/tradebot`) and that `/opt/tradebot/.env` is `chmod 600`
-and owned by `bot`, otherwise the service cannot read it.
-
-```bash
+git clone https://github.com/<you>/Tradebot.git /opt/tradebot
+chown -R bot:bot /opt/tradebot
+cd /opt/tradebot
+python3 -m venv .venv && ./.venv/bin/pip install -r requirements.txt
+cp .env.example .env && nano .env && chmod 600 .env && chown bot:bot .env
+cp deploy/tradebot.service /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now tradebot
 systemctl status tradebot
 journalctl -u tradebot -f
 ```
 
 ## 6. Before any of this: prove it works
 
+On the server, inside `/opt/tradebot`, with `.env` loaded:
+
 ```bash
-python -m tradebot.selfcheck          # offline, no keys
-python -m tradebot.evaluate --days 60 # real history, needs Alpaca paper keys
+docker compose run --rm tradebot python -m tradebot.selfcheck   # offline, no keys
+docker compose run --rm tradebot python -m tradebot.evaluate --days 60
 ```
 
-Only then start the live loop. And keep paper trading for a couple of weeks
-before touching real money.
+Only then start the live loop. Keep paper trading for a couple of weeks before
+touching real money.
 
 ## Cost check on AnyAPI
 
