@@ -1,0 +1,21 @@
+[Unit]
+Description=tradebot day-trading bot (Alpaca paper)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/tradebot
+EnvironmentFile=/opt/tradebot/.env
+ExecStart=/opt/tradebot/.venv/bin/python -m tradebot.run
+Restart=always
+RestartSec=10
+# the bot only needs outbound HTTPS
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+User=bot
+
+[Install]
+WantedBy=multi-user.target

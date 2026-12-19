@@ -1,0 +1,15 @@
+services:
+  tradebot:
+    build: .
+    image: tradebot:latest
+    container_name: tradebot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: UTC
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    # the bot keeps no local state; nothing to mount
