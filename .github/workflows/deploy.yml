@@ -12,18 +12,27 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SERVER_HOST: ${{ secrets.SERVER_HOST }}
+      SERVER_USER: ${{ secrets.SERVER_USER }}
+      SERVER_PASSWORD: ${{ secrets.SERVER_PASSWORD }}
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_SECRET_KEY: ${{ secrets.ALPACA_SECRET_KEY }}
     steps:
       - name: Are the deploy secrets set?
         id: cfg
         run: |
-          if [ -n "$SERVER_HOST" ]; then
+          missing=""
+          for name in SERVER_HOST SERVER_USER SERVER_PASSWORD ALPACA_API_KEY ALPACA_SECRET_KEY; do
+            eval "val=\$$name"
+            if [ -z "$val" ]; then missing="$missing $name"; fi
+          done
+          if [ -z "$missing" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Not deploying: add repository secrets SERVER_HOST, SERVER_USER, SERVER_PASSWORD (and ALPACA_API_KEY, ALPACA_SECRET_KEY) to enable it."
+            echo "::notice::Not deploying. Add these repository secrets with non-empty values:$missing"
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         if: steps.cfg.outputs.ready == 'true'
 
       - name: Deploy to the Contabo server
@@ -34,7 +43,6 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           password: ${{ secrets.SERVER_PASSWORD }}
           command_timeout: 15m
-          script_stop: true
           script: |
             set -e
             if [ ! -d /opt/tradebot/.git ]; then
