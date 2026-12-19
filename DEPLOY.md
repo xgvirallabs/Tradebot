@@ -124,3 +124,18 @@ every poll. Checked live on AnyAPI: `$0.59 / 1k requests` ($0.00059 a call), p50
 used: its results carry no usable publish date. Give the key a spend limit in the
 AnyAPI dashboard (keys have a per-day/week/month cap) so the bot can never drain
 the wallet.
+
+## Troubleshooting the deploy
+
+The deploy workflow prints in its run summary which repository secrets are
+missing, and skips deploying until they are set.
+
+- `can't connect without a private SSH key or password` — `SERVER_PASSWORD` is
+  empty, or password SSH login is off on the server. Switch the workflow to a
+  key (`key: ${{ secrets.SSH_KEY }}`) if the server only allows keys.
+- `ALPACA_API_KEY= / ALPACA_SECRET_KEY=` empty in the log — the container
+  starts and exits at once with "Missing ALPACA_API_KEY / ALPACA_SECRET_KEY".
+  Check the secret names (Secrets tab, not Variables) and that they have values.
+- `docker logs tradebot` shows `equity ... | day pnl ...` once per poll and
+  `market closed` outside US hours. That is the bot running correctly.
+
