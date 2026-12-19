@@ -19,7 +19,9 @@ forced flat before the close. Bracket orders keep exits at the broker.
 | `tradebot/selfcheck.py` | offline sanity check, no keys needed |
 | `tradebot/news.py` | optional news blackout filter via AnyAPI, fail-open |
 
-Deployment on a Contabo server: see [DEPLOY.md](DEPLOY.md).
+Deployment on a Contabo server: see [DEPLOY.md](DEPLOY.md). Every push to
+`main` runs the self-check and, once the repo secrets are set, deploys to the
+server through GitHub Actions.
 
 ## Setup
 
